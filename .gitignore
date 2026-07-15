@@ -1,0 +1,22 @@
+# Ignore generated HTML summaries
+*.html
+SUMMARY.html
+
+# Ignore model prediction outputs
+*.csv
+predictions.csv
+
+# Ignore trained models
+*.joblib
+*.pkl
+*.pt
+
+# Ignore logs and notes as requested
+RUNLOG.md
+NOTES.md
+
+# Python
+__pycache__/
+*.pyc
+.env
+env/
