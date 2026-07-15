@@ -85,12 +85,25 @@ def extract_rich_features(x, sr, pause_start):
     seg = speech_before(x, sr, pause_start, window_s=1.5)
     feats = [len(seg) / sr]
     
+    # Energy features
     e = frame_energy_db(seg, sr) if len(seg) >= int(sr * 0.025) else np.array([], dtype=np.float32)
     if len(e) > 0:
         feats.extend([float(np.mean(e)), float(np.std(e)), float(np.max(e)), float(np.min(e))])
         feats.extend([get_slope(e[-5:]) if len(e) >= 5 else 0.0, get_slope(e[-10:]) if len(e) >= 10 else 0.0])
     else:
         feats.extend([0.0] * 6)
+        
+    # Pitch (F0) features
+    f0 = f0_contour(seg, sr) if len(seg) >= int(sr * 0.040) else np.array([], dtype=np.float32)
+    voiced = f0[f0 > 0]
+    if len(voiced) > 0:
+        feats.extend([float(np.mean(voiced)), float(np.std(voiced)), float(np.max(voiced)), float(np.min(voiced))])
+        # Bug fix: Ensure voiced array is long enough for slicing without throwing NaN
+        feats.extend([get_slope(voiced[-3:]) if len(voiced) >= 3 else 0.0, 
+                      get_slope(voiced[-5:]) if len(voiced) >= 5 else 0.0])
+        feats.append(float(np.mean(voiced[-3:])) / float(np.mean(voiced)) if len(voiced) >= 3 and np.mean(voiced) > 0 else 1.0)
+    else:
+        feats.extend([0.0] * 7)
         
     return np.array(feats, dtype=np.float32)
 
