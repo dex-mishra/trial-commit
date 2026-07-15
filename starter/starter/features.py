@@ -7,6 +7,8 @@ Causality reminder: for a pause at `pause_start`, you may only touch
 audio[0 : pause_start]. Note that `pause_end` is FUTURE information for a
 hold pause — using it (e.g., pause duration) in features is a violation.
 """
+import librosa
+import warnings
 import numpy as np
 import soundfile as sf
 
@@ -104,6 +106,22 @@ def extract_rich_features(x, sr, pause_start):
         feats.append(float(np.mean(voiced[-3:])) / float(np.mean(voiced)) if len(voiced) >= 3 and np.mean(voiced) > 0 else 1.0)
     else:
         feats.extend([0.0] * 7)
+
+    # Spectral & MFCC features (Librosa)
+    if len(seg) >= int(sr * 0.1):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            mfccs = librosa.feature.mfcc(y=seg, sr=sr, n_mfcc=13)
+            centroid = librosa.feature.spectral_centroid(y=seg, sr=sr)[0]
+            zcr = librosa.feature.zero_crossing_rate(y=seg)[0]
+            
+        for i in range(13):
+            feats.extend([float(np.mean(mfccs[i])), float(np.std(mfccs[i])), get_slope(mfccs[i][-5:])])
+            
+        feats.extend([float(np.mean(centroid)), get_slope(centroid[-5:]),
+                      float(np.mean(zcr)), get_slope(zcr[-5:])])
+    else:
+        feats.extend([0.0] * (13 * 3 + 4))
         
     return np.array(feats, dtype=np.float32)
 
