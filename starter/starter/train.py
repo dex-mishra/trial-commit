@@ -21,23 +21,12 @@ import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GroupShuffleSplit
 
-from features import load_wav, speech_before, frame_energy_db, f0_contour
+from features import load_wav, extract_rich_features
 
 
 def extract_features(x, sr, pause_start):
     """Features from audio STRICTLY BEFORE pause_start.  <-- YOUR WORK"""
-    seg = speech_before(x, sr, pause_start, window_s=1.5)
-    if len(seg) < sr // 10:
-        return np.zeros(3, dtype=np.float32)
-    e = frame_energy_db(seg, sr)
-    f0 = f0_contour(seg, sr)
-    voiced = f0[f0 > 0]
-    # deliberately weak starter features:
-    return np.array([
-        e[-5:].mean(),                       # energy right before the pause
-        voiced[-3:].mean() if len(voiced) >= 3 else 0.0,   # final pitch
-        len(seg) / sr,                       # how much speech context we had
-    ], dtype=np.float32)
+    return extract_rich_features(x, sr, pause_start)
 
 
 def main():

@@ -72,3 +72,25 @@ def f0_contour(x, sr, frame_ms=40, hop_ms=HOP_MS):
     fr = frames(x, sr, frame_ms=frame_ms, hop_ms=hop_ms)
     return np.array([autocorr_f0(f, sr) for f in fr], dtype=np.float32)
 
+def get_slope(y):
+    if len(y) < 2: return 0.0
+    x = np.arange(len(y), dtype=np.float32)
+    x = x - np.mean(x)
+    y = y - np.mean(y)
+    denom = np.sum(x**2)
+    if denom == 0: return 0.0
+    return float(np.sum(x * y) / denom)
+
+def extract_rich_features(x, sr, pause_start):
+    seg = speech_before(x, sr, pause_start, window_s=1.5)
+    feats = [len(seg) / sr]
+    
+    e = frame_energy_db(seg, sr) if len(seg) >= int(sr * 0.025) else np.array([], dtype=np.float32)
+    if len(e) > 0:
+        feats.extend([float(np.mean(e)), float(np.std(e)), float(np.max(e)), float(np.min(e))])
+        feats.extend([get_slope(e[-5:]) if len(e) >= 5 else 0.0, get_slope(e[-10:]) if len(e) >= 10 else 0.0])
+    else:
+        feats.extend([0.0] * 6)
+        
+    return np.array(feats, dtype=np.float32)
+
